@@ -2,13 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.radium.calista">
 
-    <!-- Internet para chat/IA -->
+    <!-- 🌐 Internet para chat/IA, Spotify, backend, etc -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Notificações (Android 13+) -->
+    <!-- 🔔 Notificações (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Apenas se quiser salvar em Downloads no Android 9 ou inferior -->
+    <!-- 🎤 Permissões de voz -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- 🔊 Serviço Foreground com microfone -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+
+    <!-- 🗂 Para salvar PDFs no Android 9 ou anterior -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
@@ -21,7 +28,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Calista">
 
-        <!-- FileProvider para compartilhar PDFs/imagens -->
+        <!-- 📄 FileProvider (para PDFs/imagens/notas) -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
@@ -32,20 +39,20 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- MainActivity principal -->
+        <!-- 🚀 MainActivity principal -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:launchMode="singleTask">   <!-- ✅ garante que o OAuth volta para a mesma instância -->
+            android:launchMode="singleTask">
 
-            <!-- Launcher -->
+            <!-- 🎬 Launcher -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Callback do Spotify OAuth -->
+            <!-- 🎧 Callback do Spotify OAuth -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -54,6 +61,14 @@
             </intent-filter>
 
         </activity>
+
+        <!-- 🟣 Serviço Foreground da Calista (wake-word + voz contínua) -->
+        <service
+            android:name=".CalistaWakeService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <!-- IMPORTANTE: foregroundServiceType garante permissão de microfone no Android 13/14 -->
 
     </application>
 

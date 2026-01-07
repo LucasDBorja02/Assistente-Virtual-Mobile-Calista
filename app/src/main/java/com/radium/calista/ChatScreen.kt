@@ -28,19 +28,21 @@ import com.radium.calista.network.RetrofitClient
 import com.radium.calista.viewmodel.ChatViewModel
 import com.radium.calista.commands.CommandManager
 import com.radium.calista.network.SpotifyAuthManager
-import com.radium.calista.network.classifyIntent // ✅ import correto
+import com.radium.calista.network.classifyIntent
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(vm: ChatViewModel = viewModel()) {
+
     var input by remember { mutableStateOf("") }
-    val messages by vm.messages.observeAsState(emptyList())
     var isLoading by remember { mutableStateOf(false) }
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    // ✅ Corrigido: checa se o token é nulo OU vazio
+    val messages by vm.messages.observeAsState(emptyList())
+
     val isSpotifyLogged = !SpotifyAuthManager.getAccessToken(context).isNullOrBlank()
 
     Scaffold(
@@ -48,7 +50,7 @@ fun ChatScreen(vm: ChatViewModel = viewModel()) {
             TopAppBar(
                 title = {
                     Text(
-                        "Calista",
+                        text = "Calista",
                         style = MaterialTheme.typography.titleMedium,
                         color = Color.White
                     )
@@ -56,27 +58,31 @@ fun ChatScreen(vm: ChatViewModel = viewModel()) {
                 actions = {
                     IconButton(onClick = { vm.clearMessages() }) {
                         Icon(
-                            Icons.Default.Delete,
-                            contentDescription = "Limpar",
-                            tint = Color(0xFF03DAC6) // aqua
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Limpar chat",
+                            tint = Color(0xFF03DAC6)
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF0D0D0D), // fundo preto
+                    containerColor = Color(0xFF0D0D0D),
                     titleContentColor = Color.White,
                     actionIconContentColor = Color.White
                 )
             )
         }
     ) { padding ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color(0xFF0D0D0D)) // fundo do chat preto
+                .background(Color(0xFF0D0D0D))
         ) {
-            // 👉 Botão de login Spotify (aparece se não estiver logado)
+
+            // --------------------
+            // BOTÃO SPOTIFY
+            // --------------------
             if (!isSpotifyLogged) {
                 Button(
                     onClick = { startSpotifyLogin(context) },
@@ -84,17 +90,19 @@ fun ChatScreen(vm: ChatViewModel = viewModel()) {
                         .fillMaxWidth()
                         .padding(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1DB954), // verde Spotify
+                        containerColor = Color(0xFF1DB954),
                         contentColor = Color.White
                     )
                 ) {
-                    Icon(Icons.Filled.MusicNote, contentDescription = null)
+                    Icon(Icons.Default.MusicNote, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("Conectar Spotify")
                 }
             }
 
-            // Lista de mensagens
+            // --------------------
+            // LISTA DE MENSAGENS
+            // --------------------
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -103,25 +111,31 @@ fun ChatScreen(vm: ChatViewModel = viewModel()) {
                 reverseLayout = true
             ) {
                 items(messages.reversed()) { msg ->
+
                     val isUser = msg.role == "user"
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
-                        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+                        horizontalArrangement =
+                            if (isUser) Arrangement.End else Arrangement.Start
                     ) {
+
                         Card(
+                            shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.widthIn(max = 280.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = if (isUser) Color(0xFF8A2BE2) // roxo
-                                else Color(0xFF1E1E1E) // bolha do bot
-                            ),
-                            shape = RoundedCornerShape(18.dp)
+                                containerColor =
+                                    if (isUser) Color(0xFF8A2BE2)
+                                    else Color(0xFF1E1E1E)
+                            )
                         ) {
                             Text(
                                 text = msg.content,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (isUser) Color.White else Color(0xFFCCCCCC),
+                                color =
+                                    if (isUser) Color.White
+                                    else Color(0xFFCCCCCC),
                                 modifier = Modifier.padding(12.dp)
                             )
                         }
@@ -129,17 +143,20 @@ fun ChatScreen(vm: ChatViewModel = viewModel()) {
                 }
             }
 
-            // Indicador de carregamento
+            // --------------------
+            // INDICADOR "digitando"
+            // --------------------
             if (isLoading) {
                 Text(
                     "Calista está digitando...",
-                    style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF03DAC6),
                     modifier = Modifier.padding(8.dp)
                 )
             }
 
-            // Caixa de input
+            // --------------------
+            // CAMPO DE TEXTO
+            // --------------------
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -148,6 +165,7 @@ fun ChatScreen(vm: ChatViewModel = viewModel()) {
                     .background(Color(0xFF1A1A1A)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
                 TextField(
                     value = input,
                     onValueChange = { input = it },
@@ -163,61 +181,66 @@ fun ChatScreen(vm: ChatViewModel = viewModel()) {
                         unfocusedTextColor = Color.White
                     )
                 )
+
                 IconButton(
                     onClick = {
-                        if (input.isNotBlank()) {
-                            val userText = input
-                            input = ""
-                            isLoading = true
 
-                            scope.launch {
-                                val params = classifyIntent(userText) // ✅ agora funciona
-                                val handled = CommandManager.executeCommand(params, vm, context)
+                        if (input.isBlank()) return@IconButton
 
-                                if (!handled) {
-                                    vm.addMessage("user", userText)
-                                    val userMessage = Message("user", userText)
+                        val userText = input
+                        input = ""
+                        isLoading = true
 
-                                    try {
-                                        val response = RetrofitClient.api.chat(
-                                            ChatRequest(
-                                                model = "openai/gpt-4o-mini",
-                                                messages = messages.map { Message(it.role, it.content) } + userMessage
-                                            )
+                        scope.launch {
+
+                            // 1) Identificar intenção
+                            val params = classifyIntent(userText)
+                            val handled = CommandManager.executeCommand(params, vm, context)
+
+                            if (!handled) {
+
+                                vm.addMessage("user", userText)
+                                val userMessage = Message("user", userText)
+
+                                try {
+
+                                    val response = RetrofitClient.api.chat(
+                                        ChatRequest(
+                                            model = "gpt-4o-mini",
+                                            messages =
+                                                messages.map { Message(it.role, it.content) } +
+                                                        userMessage
                                         )
-                                        val reply = response.choices.firstOrNull()?.message
-                                        reply?.let { safeMsg ->
-                                            vm.addMessage(safeMsg.role, safeMsg.content)
-                                        }
-                                    } catch (e: Exception) {
-                                        vm.addMessage("system", "Erro: ${e.message}")
-                                    } finally {
-                                        isLoading = false
-                                    }
-                                } else {
-                                    isLoading = false
+                                    )
+
+                                    val reply = response.choices.firstOrNull()?.message
+                                    reply?.let { vm.addMessage(it.role, it.content) }
+
+                                } catch (e: Exception) {
+                                    vm.addMessage("system", "Erro: ${e.message}")
                                 }
                             }
+
+                            isLoading = false
                         }
-                    },
-                    modifier = Modifier.padding(end = 6.dp)
+                    }
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Send,
-                        contentDescription = "Enviar",
-                        tint = Color(0xFF8A2BE2)
-                    )
+                    Icon(Icons.Default.Send, contentDescription = "Enviar", tint = Color(0xFF8A2BE2))
                 }
             }
         }
     }
 }
 
-// 👉 Função para abrir o login do Spotify
+
+// ===========================================================
+// SPOTIFY LOGIN
+// ===========================================================
 fun startSpotifyLogin(context: Context) {
     val clientId = "2906829f342742abbb40019c49278450"
     val redirectUri = "calista://callback"
-    val scopes = "user-modify-playback-state user-read-playback-state user-read-currently-playing"
+    val scopes =
+        "user-modify-playback-state user-read-playback-state user-read-currently-playing"
 
     val url = Uri.parse("https://accounts.spotify.com/authorize")
         .buildUpon()
@@ -228,6 +251,5 @@ fun startSpotifyLogin(context: Context) {
         .build()
         .toString()
 
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-    context.startActivity(intent)
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 }

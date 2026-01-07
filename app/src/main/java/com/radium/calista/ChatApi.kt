@@ -8,8 +8,8 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 // Modelo da requisição
 data class ChatRequest(
-    val model: String,
-    val messages: List<Message>
+    val text: String? = null,
+    val messages: List<Message>? = null
 )
 
 data class Message(
@@ -29,13 +29,13 @@ data class Choice(
 // Interface da API
 interface ChatService {
     @Headers("Content-Type: application/json")
-    @POST("api/chat") // ajuste conforme sua rota no Vercel
+    @POST("api/chat")
     suspend fun sendMessage(@Body request: ChatRequest): ChatResponse
 }
 
 // Função para criar o Retrofit
 object RetrofitClient {
-    private const val BASE_URL = "https://SEU_BACKEND.vercel.app/" // 🔴 troque pelo seu endpoint!
+    private const val BASE_URL = "https://calista-backend.vercel.app/"
 
     val api: ChatService by lazy {
         Retrofit.Builder()

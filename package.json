@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@picovoice/porcupine-react-native": "^3.0.5",
+    "@picovoice/react-native-voice-processor": "^1.2.3",
+    "@react-native-voice/voice": "^3.2.4",
+    "react-native-tts": "^4.1.1"
+  }
+}
